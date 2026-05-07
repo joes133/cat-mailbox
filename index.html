@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小猫邮差 - 治愈系写信社交游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #2a1f1a;
+            overflow: hidden;
+        }
+
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .screen.fade-out {
+            opacity: 0;
+        }
+
+        /* 进入界面 */
+        #entry-screen {
+            background-color: #000;
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        #entry-screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 登录/注册界面 */
+        #auth-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 90;
+        }
+
+        .auth-box {
+            background: rgba(255,255,255,0.95);
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .auth-box h1 {
+            color: #e67e22;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .auth-box input {
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            background: #fff0d9;
+        }
+
+        .auth-box button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .auth-box button:hover {
+            transform: scale(1.05);
+        }
+
+        #login-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        #register-btn {
+            background: linear-gradient(135deg, #4ecdc4, #7ed9d2);
+            color: white;
+        }
+
+        .auth-switch {
+            margin-top: 20px;
+            color: #e67e22;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* 猫咪领养界面 */
+        #adopt-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 80;
+        }
+
+        .adopt-box {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .adopt-box h1 {
+            text-align: center;
+            color: #e67e22;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .adopt-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .adopt-column {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .adopt-column h3 {
+            color: #8b4513;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .adopt-column input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 3px solid #e67e22;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #fff0d9;
+            margin-bottom: 10px;
+        }
+
+        .adopt-column input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            border: 3px solid #e67e22;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #fff0d9;
+            margin-bottom: 10px;
+        }
+
+        .gender-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .gender-option {
+            flex: 1;
+            padding: 12px;
+            background: #fff0d9;
+            border: 3px solid #e67e22;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .gender-option.selected {
+            background: #ffd88f;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 250px;
+            background: #ffd88f;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .preview-box img {
+            max-width: 90%;
+            max-height: 90%;
+            image-rendering: pixelated;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background: linear-gradient(135deg, #ff9845, #ff8c00);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* 主游戏界面 */
+        #game-screen {
+            background: transparent;
+            z-index: 70;
+        }
+
+        .game-main {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .game-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('主背景.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .game-header {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 20;
+        }
+
+        .user-info {
+            background: rgba(0,0,0,0.5);
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .user-info h3 {
+            margin-bottom: 5px;
+        }
+
+        .cat-stats {
+            display: flex;
+            gap: 15px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-item span {
+            display: block;
+            font-size: 0.8rem;
+        }
+
+        .stat-bar {
+            width: 60px;
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 3px;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .mood-fill { background: linear-gradient(90deg, #ff6b6b, #ff8e8e); }
+        .hunger-fill { background: linear-gradient(90deg, #f39c12, #e67e22); }
+
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .cat-container {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .cat-img {
+            width: 250px;
+            cursor: pointer;
+        }
+
+        .cat-message {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            border: 3px solid #e67e22;
+            border-radius: 15px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+            z-index: 30;
+        }
+
+        .cat-message.show {
+            opacity: 1;
+        }
+
+        .game-nav {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.7rem;
+            color: #8b4513;
+            transition: transform 0.2s;
+        }
+
+        .nav-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .nav-btn img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+        }
+
+        /* 写信界面 */
+        #write-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 75;
+        }
+
+        .write-box {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .write-box h2 {
+            text-align: center;
+            color: #e67e22;
+            margin-bottom: 20px;
+        }
+
+        .write-box textarea {
+            width: 100%;
+            height: 250px;
+            padding: 15px;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            background: #fff0d9;
+            resize: none;
+            font-family: inherit;
+        }
+
+        .write-box button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        .back-btn {
+            background: #ccc;
+            color: #333;
+        }
+
+        /* 邮筒界面 */
+        #mailbox-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 75;
+        }
+
+        .mailbox-box {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .mailbox-box h2 {
+            text-align: center;
+            color: #e67e22;
+            margin-bottom: 20px;
+        }
+
+        .mail-item {
+            background: #fff0d9;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .mail-item:hover {
+            transform: scale(1.02);
+        }
+
+        .mail-item.unread {
+            border-left: 5px solid #ff6b6b;
+        }
+
+        .mail-item h4 {
+            color: #8b4513;
+            margin-bottom: 5px;
+        }
+
+        .mail-item p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .mail-item small {
+            color: #999;
+        }
+
+        .empty-mail {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        /* 收件箱界面 */
+        #inbox-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 75;
+        }
+
+        .inbox-box {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .inbox-box h2 {
+            text-align: center;
+            color: #e67e22;
+            margin-bottom: 20px;
+        }
+
+        .letter-content {
+            background: #fff0d9;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .letter-content p {
+            line-height: 1.8;
+            color: #333;
+        }
+
+        .reply-section textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            background: #fff;
+            resize: none;
+            font-family: inherit;
+        }
+
+        .reply-btn {
+            background: linear-gradient(135deg, #4ecdc4, #7ed9d2);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 奖励商店界面 */
+        #shop-screen {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 75;
+        }
+
+        .shop-box {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .shop-box h2 {
+            text-align: center;
+            color: #e67e22;
+            margin-bottom: 20px;
+        }
+
+        .shop-items {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .shop-item {
+            background: #fff0d9;
+            border: 3px solid #e67e22;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .shop-item:hover {
+            transform: scale(1.05);
+        }
+
+        .shop-item img {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 10px;
+        }
+
+        .shop-item h4 {
+            color: #8b4513;
+            margin-bottom: 5px;
+        }
+
+        .shop-item p {
+            color: #e67e22;
+            font-weight: bold;
+        }
+
+        .inventory {
+            margin-top: 20px;
+            padding: 15px;
+            background: #ffd88f;
+            border-radius: 10px;
+        }
+
+        .inventory h3 {
+            color: #8b4513;
+            margin-bottom: 10px;
+        }
+
+        .inventory-items {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .inv-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        /* 动画 */
+        @keyframes jump {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-30px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(8deg); }
+            75% { transform: translateX(-50%) rotate(-8deg); }
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(6deg); }
+            75% { transform: translateX(-50%) rotate(-6deg); }
+        }
+
+        @keyframes purr {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.03); }
+        }
+
+        /* 过场动画 */
+        .transition-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .transition-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .transition-content {
+            text-align: center;
+            color: white;
+        }
+
+        .transition-cat {
+            width: 150px;
+            margin-bottom: 20px;
+            animation: catRun 2s ease-in-out infinite;
+        }
+
+        .transition-text {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            animation: fadeInOut 2s ease-in-out infinite;
+        }
+
+        @keyframes catRun {
+            0% { transform: translateX(-100px) rotate(0deg); }
+            50% { transform: translateX(100px) rotate(10deg); }
+            100% { transform: translateX(-100px) rotate(0deg); }
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 进入界面 -->
+    <div id="entry-screen" class="screen">
+        <img src="进入界面.jpg" alt="进入">
+    </div>
+
+    <!-- 登录/注册界面 -->
+    <div id="auth-screen" class="screen hidden">
+        <div class="auth-box">
+            <h1>🐱 小猫邮差 🐱</h1>
+            <input type="text" id="username" placeholder="输入用户名">
+            <input type="password" id="password" placeholder="输入密码">
+            <button id="login-btn">登录</button>
+            <button id="register-btn">注册</button>
+            <p class="auth-switch" id="auth-switch">还没有账号？点击注册</p>
+        </div>
+    </div>
+
+    <!-- 猫咪领养界面 -->
+    <div id="adopt-screen" class="screen hidden">
+        <div class="adopt-box">
+            <h1>🐾 领养你的专属小猫 🐾</h1>
+            <div class="adopt-content">
+                <div class="adopt-column">
+                    <h3>名字</h3>
+                    <input type="text" id="cat-name" placeholder="给你的小猫取个名字">
+                    <h3>性别</h3>
+                    <div class="gender-options">
+                        <div class="gender-option selected" data-gender="male">🐱 公猫</div>
+                        <div class="gender-option" data-gender="female">🐱 母猫</div>
+                    </div>
+                    <h3>出生日期</h3>
+                    <input type="date" id="birth-date">
+                </div>
+                <div class="adopt-column">
+                    <h3>预览</h3>
+                    <div class="preview-box">
+                        <img id="cat-preview" src="初始小猫.png" alt="小猫预览">
+                    </div>
+                </div>
+            </div>
+            <button class="start-btn" id="start-btn">开始游戏</button>
+        </div>
+    </div>
+
+    <!-- 主游戏界面 -->
+    <div id="game-screen" class="screen hidden">
+        <div class="game-main">
+            <div class="game-bg"></div>
+            <div class="game-header">
+                <div class="user-info">
+                    <h3 id="welcome-text">欢迎，主人！</h3>
+                </div>
+                <div class="cat-stats">
+                    <div class="stat-item">
+                        <span>心情</span>
+                        <div class="stat-bar">
+                            <div id="mood-bar" class="stat-fill mood-fill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+                <button class="logout-btn" id="logout-btn">退出</button>
+            </div>
+            <div class="cat-container" id="cat-container">
+                <img id="game-cat" class="cat-img" src="初始小猫.png" alt="小猫">
+                <div id="cat-message" class="cat-message"></div>
+            </div>
+            <div class="game-nav">
+                <button class="nav-btn" id="nav-write">
+                    <img src="微信图片_20260425152427_51_1.jpg" alt="写信">
+                    <span>写信</span>
+                </button>
+
+                <button class="nav-btn" id="nav-reply">
+                    <img src="微信图片_20260425152426_50_1.jpg" alt="回信">
+                    <span>回信</span>
+                </button>
+
+                <button class="nav-btn" id="nav-inbox">
+                    <img src="微信图片_20260425152426_50_1.jpg" alt="收到的信">
+                    <span>收到的信</span>
+                </button>
+
+                <button class="nav-btn" id="nav-records">
+                    <img src="微信图片_20260425152426_50_1.jpg" alt="发出的信">
+                    <span>发出的信</span>
+                </button>
+
+                <button class="nav-btn" id="nav-shop">
+                    <img src="微信图片_20260425152428_52_1.jpg" alt="撸猫">
+                    <span>撸猫</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 写信界面 -->
+    <div id="write-screen" class="screen hidden">
+        <div class="write-box">
+            <h2>✉️ 写一封信</h2>
+            <textarea id="letter-content" placeholder="在这里写下你的心事...&#10;&#10;你的小猫邮差会将信送到另一位主人的手中"></textarea>
+            <button class="send-btn" id="send-letter-btn">投递信件</button>
+            <button class="back-btn" id="back-from-write">返回</button>
+        </div>
+    </div>
+
+    <!-- 收件箱界面 -->
+    <div id="inbox-screen" class="screen hidden">
+        <div class="inbox-box">
+            <h2>📥 收到的信</h2>
+            <div id="letters-list"></div>
+            <button class="back-btn" id="back-from-inbox" style="margin-top: 20px; width: 100%; padding: 15px; background: #ccc; border: none; border-radius: 10px;">返回</button>
+        </div>
+    </div>
+
+    <!-- 记录界面 -->
+    <div id="records-screen" class="screen hidden">
+        <div class="inbox-box">
+            <h2>📤 发出的信</h2>
+            <div id="records-list"></div>
+            <button class="back-btn" id="back-from-records" style="margin-top: 20px; width: 100%; padding: 15px; background: #ccc; border: none; border-radius: 10px;">返回</button>
+        </div>
+    </div>
+
+    <!-- 回信界面 -->
+    <div id="reply-screen" class="screen hidden">
+        <div class="inbox-box">
+            <h2>🎲 回信</h2>
+            <div id="reply-list"></div>
+            <button class="back-btn" id="back-from-reply" style="margin-top: 20px; width: 100%; padding: 15px; background: #ccc; border: none; border-radius: 10px;">返回</button>
+        </div>
+    </div>
+
+    <!-- 奖励界面 -->
+    <div id="shop-screen" class="screen hidden">
+        <div class="shop-box">
+            <h2>🎁 撸猫时光 🎁</h2>
+            <div class="inventory">
+                <h3>背包</h3>
+                <div class="inventory-items" id="inventory-items">
+                    <div class="inv-item"><span>🐟</span> <span id="treats-count">0</span></div>
+                    <div class="inv-item"><span>🪀</span> <span id="cattoy-count">0</span></div>
+                </div>
+            </div>
+            <div class="shop-items">
+                <div class="shop-item" id="buy-treats">
+                    <img src="微信图片_20260425174113_56_1.jpg" alt="猫条">
+                    <h4>猫条</h4>
+                    <p>10 心情值</p>
+                </div>
+                <div class="shop-item" id="buy-cattoy">
+                    <img src="微信图片_20260425174114_57_1.jpg" alt="逗猫棒">
+                    <h4>逗猫棒</h4>
+                    <p>30 心情值</p>
+                </div>
+            </div>
+            <button class="back-btn" id="back-from-shop" style="margin-top: 20px; width: 100%; padding: 15px; background: #ccc; border: none; border-radius: 10px;">返回</button>
+        </div>
+    </div>
+
+    <!-- 过场动画 -->
+    <div id="transition-overlay" class="transition-overlay">
+        <div class="transition-content">
+            <img src="初始小猫.png" class="transition-cat" alt="小猫邮差">
+            <div class="transition-text" id="transition-text">小猫邮差正在送信中...</div>
+        </div>
+    </div>
+
+m    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

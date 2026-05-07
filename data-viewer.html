@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>数据查看器</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        pre { background: #f0f0f0; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>小猫邮差数据查看器</h1>
+    <h2>用户数据</h2>
+    <pre id="users"></pre>
+    <h2>猫咪数据</h2>
+    <pre id="cats"></pre>
+    <h2>信件数据</h2>
+    <pre id="letters"></pre>
+    
+    <script>
+        document.getElementById('users').textContent = 
+            JSON.stringify(JSON.parse(localStorage.getItem('catmail_users') || '[]'), null, 2);
+        document.getElementById('cats').textContent = 
+            JSON.stringify(JSON.parse(localStorage.getItem('catmail_cats') || '[]'), null, 2);
+        document.getElementById('letters').textContent = 
+            JSON.stringify(JSON.parse(localStorage.getItem('catmail_letters') || '[]'), null, 2);
+    </script>
+</body>
+</html>
